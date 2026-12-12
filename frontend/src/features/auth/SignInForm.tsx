@@ -5,7 +5,7 @@ import { describeApiError } from '../../services/api';
 import { AuthCheckbox, PasswordInput, PrimaryButton, TextInput } from './components/AuthFields';
 import { AuthHeading } from './components/AuthChrome';
 import { signIn } from './session';
-import { isEmail } from './validation';
+import { emailError } from './validation';
 
 interface SignInErrors {
   email?: string;
@@ -29,8 +29,8 @@ export function SignInForm({ notice }: { notice?: string }) {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const next: SignInErrors = {};
-    if (!email.trim()) next.email = 'Enter your email.';
-    else if (!isEmail(email)) next.email = 'Enter a valid email address.';
+    const emailProblem = emailError(email);
+    if (emailProblem) next.email = emailProblem;
     if (!password) next.password = 'Enter your password.';
     setErrors(next);
     setAuthError(null);
@@ -71,7 +71,12 @@ export function SignInForm({ notice }: { notice?: string }) {
         autoComplete="email"
         placeholder="j.delacruz@tabaco.gov.ph"
         value={email}
-        onChange={setEmail}
+        onChange={(value) => {
+          setEmail(value);
+          // Once a message shows, it updates while typing so a fix clears it.
+          if (errors.email) setErrors((prev) => ({ ...prev, email: emailError(value) }));
+        }}
+        onBlur={() => email.trim() && setErrors((prev) => ({ ...prev, email: emailError(email) }))}
         error={errors.email}
       />
       <PasswordInput

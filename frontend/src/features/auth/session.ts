@@ -40,6 +40,8 @@ export interface Profile {
   contact: string;
   address: string;
   sectors: VulnerableSector[];
+  /** Type of disability when PWD is ticked (one of DISABILITY_TYPES); kept on this device, not sent to /api/profile. */
+  disabilityType?: string;
   /** Household members besides the account holder. */
   household: SavedMember[];
 }
@@ -136,6 +138,7 @@ function dtoMemberToSaved(dto: FamilyMemberDto, prev?: SavedMember): SavedMember
     sex: prev?.sex ?? '',
     contact: prev?.contact ?? '',
     sectors,
+    disabilityType: prev?.disabilityType ?? '',
   };
   if (prev?.idFileName) member.idFileName = prev.idFileName;
   return member;
@@ -154,6 +157,7 @@ function dtoToProfile(dto: UserProfileDto, cached?: Profile): Profile {
     contact: dto.contactNumber ?? '',
     address: dto.address ?? '',
     sectors: dto.categories?.length || !cached?.sectors.length ? sectorsFrom(dto.categories, dto.primaryCategory) : cached.sectors,
+    disabilityType: cached?.disabilityType ?? '',
     household: dto.familyMembers.map((member, index) => {
       const prev = cachedMembers.find((m) => m.id && m.id === member.id) ?? cachedMembers[index];
       return dtoMemberToSaved(member, prev);

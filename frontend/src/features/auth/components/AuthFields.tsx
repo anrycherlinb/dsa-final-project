@@ -5,6 +5,8 @@ import chevronDownIcon from '../../../assets/auth/chevron-down.svg';
 import eyeIcon from '../../../assets/auth/eye.svg';
 import { formatPhLocal, formatPhMobile } from '../validation';
 import uploadIcon from '../../../assets/auth/upload.svg';
+import { DISABILITY_TYPES } from '../../../data/demographics';
+import { AGE_GROUP_LABELS, ageGroupOf } from '../household';
 
 /** Input box of the Auth/Field component (Figma 259:2344): standard 46px control, 14px side padding, 8px radius. */
 const BOX =
@@ -43,9 +45,11 @@ interface TextInputProps {
   autoComplete?: string;
   error?: string;
   className?: string;
+  /** Checks the field when it is left, so a typo shows before Submit. */
+  onBlur?: () => void;
 }
 
-export function TextInput({ label, value, onChange, placeholder, type = 'text', autoComplete, error, className }: TextInputProps) {
+export function TextInput({ label, value, onChange, placeholder, type = 'text', autoComplete, error, className, onBlur }: TextInputProps) {
   return (
     <Field label={label} error={error} className={className}>
       {(id) => (
@@ -58,6 +62,7 @@ export function TextInput({ label, value, onChange, placeholder, type = 'text', 
             autoComplete={autoComplete}
             aria-invalid={error ? true : undefined}
             onChange={(event) => onChange(event.target.value)}
+            onBlur={onBlur}
             className={CONTROL}
           />
         </div>
@@ -109,7 +114,7 @@ export function PasswordInput({
 }
 
 /** PH mobile number: a fixed +63 prefix and the rest typed as xxx-xxx-xxxx, formatted while typing. */
-export function PhoneInput({ label, value, onChange, error, className }: Omit<TextInputProps, 'type' | 'placeholder' | 'autoComplete'>) {
+export function PhoneInput({ label, value, onChange, error, className, onBlur }: Omit<TextInputProps, 'type' | 'placeholder' | 'autoComplete'>) {
   return (
     <Field label={label} error={error} className={className}>
       {(id) => (
@@ -124,6 +129,7 @@ export function PhoneInput({ label, value, onChange, error, className }: Omit<Te
             value={formatPhLocal(value)}
             aria-invalid={error ? true : undefined}
             onChange={(event) => onChange(formatPhMobile(event.target.value))}
+            onBlur={onBlur}
             className={CONTROL}
           />
         </div>
@@ -365,29 +371,36 @@ export function IdUpload({ title, hint = 'JPG or PNG, up to 5 MB', file, onChang
 
 export type VulnerableSector = 'child' | 'senior' | 'pwd' | 'pregnant';
 
+/** Sectors ticked by hand. Child and Senior citizen are worked out from the birthday (see AgeGroupBadge). */
 const SECTORS: readonly { id: VulnerableSector; label: string }[] = [
-  { id: 'child', label: 'Child (below 18)' },
-  { id: 'senior', label: 'Senior citizen (60+)' },
-  { id: 'pwd', label: 'PWD' },
+  { id: 'pwd', label: 'PWD (Person with disability)' },
   { id: 'pregnant', label: 'Pregnant' },
 ];
 
-/** Auth/Vulnerable sectors: "Check all that apply" grid of four checkboxes. */
+/**
+ * Auth/Vulnerable sectors: the age group worked out from the birthday (Child, Adult or Senior citizen),
+ * then PWD and Pregnant to tick. Ticking PWD asks for the type of disability, from the categories the
+ * Demographics panel counts as PWD.
+ */
 export function VulnerableSectors({
   value,
   onChange,
-  exclude = [],
-  note = 'Check all that apply',
+  birthday,
+  disabilityType,
+  onDisabilityTypeChange,
+  disabilityError,
 }: {
   value: readonly VulnerableSector[];
   onChange: (value: VulnerableSector[]) => void;
-  /** Sectors left out of the grid (their saved values are kept). */
-  exclude?: readonly VulnerableSector[];
-  note?: string;
+  birthday: string;
+  disabilityType: string;
+  onDisabilityTypeChange: (value: string) => void;
+  disabilityError?: string;
 }) {
   const labelId = useId();
   const toggle = (id: VulnerableSector, on: boolean) =>
     onChange(on ? [...value, id] : value.filter((sector) => sector !== id));
+  const group = ageGroupOf(birthday);
 
   return (
     <div role="group" aria-labelledby={labelId} className="flex w-full flex-col gap-2.5">
@@ -395,21 +408,41 @@ export function VulnerableSectors({
         <span id={labelId} className="type-label">
           Vulnerable sector
         </span>
-        <span className="type-caption text-auth-muted">{note}</span>
+        <span className="type-caption text-auth-muted">Check all that apply. Your age group is set from the birthday.</span>
       </div>
+      <p className="flex flex-wrap items-center gap-2 type-caption text-auth-muted" aria-live="polite">
+        <span className="type-label text-ink">Age group:</span>
+        {group ? (
+          <span className="rounded-full border border-auth-line bg-auth-tabs px-2.5 py-0.5 type-label text-navy">
+            {AGE_GROUP_LABELS[group]}
+          </span>
+        ) : (
+          <span>Enter the birthday to see it.</span>
+        )}
+      </p>
       <div className="flex flex-wrap gap-x-3 gap-y-2.5">
-        {SECTORS.filter((sector) => !exclude.includes(sector.id)).map((sector) => (
+        {SECTORS.map((sector) => (
           <AuthCheckbox
             key={sector.id}
             checked={value.includes(sector.id)}
             onChange={(on) => toggle(sector.id, on)}
-            className="w-45 items-center"
+            className="w-60 items-center"
             textClassName="type-label"
           >
             {sector.label}
           </AuthCheckbox>
         ))}
       </div>
+      {value.includes('pwd') && (
+        <SelectInput
+          label="Type of disability"
+          placeholder="Select the type of disability"
+          options={DISABILITY_TYPES}
+          value={disabilityType}
+          onChange={onDisabilityTypeChange}
+          error={disabilityError}
+        />
+      )}
     </div>
   );
 }
