@@ -1279,6 +1279,34 @@ input, select, textarea, button {
   fill: var(--color-primary);
   fill-opacity: 0.22;
 }
+.map-perimeter {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  fill: var(--color-primary);
+  fill-opacity: 0.14;
+}
+.map-perimeter--selected {
+  stroke: var(--color-navy);
+  stroke-width: 3;
+  stroke-dasharray: none;
+  fill: var(--color-primary);
+  fill-opacity: 0.24;
+}
+.map-perimeter--full {
+  stroke: var(--color-danger);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  fill: var(--color-danger);
+  fill-opacity: 0.14;
+}
+.map-perimeter--draft {
+  stroke: var(--color-navy);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  fill: var(--color-primary);
+  fill-opacity: 0.28;
+}
 /* Evacuation Plans planning areas (Figma 2334:5414, 2245:10392): dashed outlines over a 25% fill. */
 .map-zone--coastal {
   stroke: var(--color-zone-coastal);

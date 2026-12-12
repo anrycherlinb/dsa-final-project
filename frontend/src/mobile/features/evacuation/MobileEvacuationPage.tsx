@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import {
+  DEFAULT_EVAC_LAYERS,
+  type EvacLayerKey,
+  type EvacLayerVisibility,
+} from '../../../features/evacuation/components/EvacMapLayersControl';
 import { useEvacuationRouting } from '../../../features/evacuation/useEvacuationRouting';
 import { useHazardZones } from '../../../lib/hazardZones';
 import { useWithBase } from '../../../lib/routeBase';
@@ -15,7 +20,9 @@ export function MobileEvacuationPage() {
   const withBase = useWithBase();
   const { centers, selectedId, select, userLocation, setUserLocation, locate, focus } = useEvacuationRouting();
   const hazardZones = useHazardZones();
-  const [showHazards, setShowHazards] = useState(true);
+  const [layers, setLayers] = useState<EvacLayerVisibility>(DEFAULT_EVAC_LAYERS);
+
+  const toggleLayer = (key: EvacLayerKey) => setLayers((curr) => ({ ...curr, [key]: !curr[key] }));
 
   return (
     <section aria-label="Evacuation plans" className="relative isolate flex flex-1 flex-col">
@@ -28,17 +35,9 @@ export function MobileEvacuationPage() {
           focus={focus}
           onPickLocation={setUserLocation}
           hazardZones={hazardZones}
-          showHazards={showHazards}
+          layers={layers}
+          onToggleLayer={toggleLayer}
         />
-        <button
-          type="button"
-          onClick={() => setShowHazards((v) => !v)}
-          className={`absolute top-3 right-3 z-500 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-bold shadow-soft ${
-            showHazards ? 'border-danger bg-danger text-white' : 'border-black/20 bg-white text-ink-soft'
-          }`}
-        >
-          Hazards {showHazards ? 'On' : 'Off'}
-        </button>
       </div>
 
       <div className="flex flex-col gap-2.5 rounded-t-slide bg-white px-3.5 pt-3 pb-4 shadow-mobile-sheet">
